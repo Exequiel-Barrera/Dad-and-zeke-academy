@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 
 import { usePlayer } from '../context/PlayerContext'
@@ -73,12 +74,16 @@ const skillDisplay = {
 */
 
 function DadDashboard() {
-  const {
-    player,
-    learningProfile,
-    simulateReadingResult,
-    resetLearningTestData,
-  } = usePlayer()
+const {
+  player,
+  learningProfile,
+  simulateReadingResult,
+  resetLearningTestData,
+  setGeneratedReadingMission,
+} = usePlayer()
+
+    const [missionSeed, setMissionSeed] =
+    useState(0)
 
   /*
     --------------------------------
@@ -126,6 +131,7 @@ const nextMissionPlan =
 const generatedTestMission =
   generateReadingMission(
     nextMissionSpecification,
+    missionSeed,
   )
 
   const generatedMissionValidation =
@@ -542,7 +548,33 @@ const brokenTestResult =
       },
     ])
   }
-
+function simulateSkillStruggle(
+  skill:
+    | 'reading-comprehension'
+    | 'vocabulary'
+    | 'sequencing'
+    | 'inference'
+    | 'sentence-building',
+) {
+  simulateReadingResult([
+    {
+      skill,
+      correct: false,
+    },
+    {
+      skill,
+      correct: false,
+    },
+    {
+      skill,
+      correct: false,
+    },
+    {
+      skill,
+      correct: false,
+    },
+  ])
+}
   /*
     --------------------------------
     RESET TEST DATA
@@ -1087,6 +1119,19 @@ const brokenTestResult =
         from Zeke&apos;s current adaptive mission
         specification.
       </p>
+
+      <button
+  type="button"
+  onClick={() =>
+    setMissionSeed(
+      (currentSeed) =>
+        currentSeed + 1,
+    )
+  }
+  className="mt-4 rounded-2xl bg-cyan-700 px-5 py-3 font-bold text-white transition hover:scale-105 hover:bg-cyan-800"
+>
+  🎲 Generate Another Mission
+</button>
     </div>
 
     <span className="rounded-full bg-white px-5 py-3 text-lg font-black shadow-sm">
@@ -1095,7 +1140,19 @@ const brokenTestResult =
         : '❌ REJECTED'}
     </span>
   </div>
-
+{generatedMissionValidation.valid && (
+  <Link
+    to="/reading/generated"
+    onClick={() =>
+      setGeneratedReadingMission(
+        generatedTestMission,
+      )
+    }
+    className="ml-3 mt-4 inline-block rounded-2xl bg-green-700 px-5 py-3 font-bold text-white transition hover:scale-105 hover:bg-green-800"
+  >
+    ▶ Play This Mission
+  </Link>
+)}
   {/* MISSION TITLE */}
 
   <div className="mt-6 rounded-2xl bg-white p-5">
@@ -1107,6 +1164,41 @@ const brokenTestResult =
       {generatedTestMission.title}
     </h4>
   </div>
+
+  {/* ADAPTIVE QUESTION MIX */}
+
+<div className="mt-6 rounded-2xl bg-white p-5">
+  <p className="text-sm font-black uppercase tracking-wide text-slate-500">
+    Adaptive Question Mix
+  </p>
+
+  <p className="mt-2 text-sm text-slate-600">
+    Requested from Zeke&apos;s current
+    learning profile:
+  </p>
+
+  <div className="mt-4 flex flex-wrap gap-3">
+    {nextMissionSpecification.questionRules.map(
+      (rule) => {
+        const display =
+          skillDisplay[
+            rule.skill as keyof typeof skillDisplay
+          ]
+
+        return (
+          <div
+            key={rule.skill}
+            className="rounded-full bg-cyan-100 px-4 py-2 font-bold text-cyan-950"
+          >
+            {display?.icon ?? '📚'}{' '}
+            {display?.name ?? rule.skill}:{' '}
+            {rule.count}
+          </div>
+        )
+      },
+    )}
+  </div>
+</div>
 
   {/* STORY PAGES */}
 
@@ -1432,7 +1524,75 @@ const brokenTestResult =
               🎯 Simulate Struggling Mission
             </button>
           </div>
+{/* SKILL-SPECIFIC TESTING */}
 
+<div className="mt-8 border-t border-amber-300 pt-6">
+  <h3 className="text-xl font-black text-slate-900">
+    Test Individual Skill
+  </h3>
+
+  <p className="mt-2 max-w-3xl text-slate-700">
+    Add four incorrect answers to one skill so we can
+    test whether the adaptive mission generator gives
+    that skill more attention.
+  </p>
+
+  <div className="mt-5 flex flex-wrap gap-3">
+    <button
+      type="button"
+      onClick={() =>
+        simulateSkillStruggle(
+          'reading-comprehension',
+        )
+      }
+      className="rounded-2xl bg-purple-700 px-5 py-3 font-bold text-white transition hover:scale-105 hover:bg-purple-800"
+    >
+      📖 Struggle: Comprehension
+    </button>
+
+    <button
+      type="button"
+      onClick={() =>
+        simulateSkillStruggle('vocabulary')
+      }
+      className="rounded-2xl bg-purple-700 px-5 py-3 font-bold text-white transition hover:scale-105 hover:bg-purple-800"
+    >
+      📝 Struggle: Vocabulary
+    </button>
+
+    <button
+      type="button"
+      onClick={() =>
+        simulateSkillStruggle('sequencing')
+      }
+      className="rounded-2xl bg-purple-700 px-5 py-3 font-bold text-white transition hover:scale-105 hover:bg-purple-800"
+    >
+      🔢 Struggle: Sequencing
+    </button>
+
+    <button
+      type="button"
+      onClick={() =>
+        simulateSkillStruggle('inference')
+      }
+      className="rounded-2xl bg-purple-700 px-5 py-3 font-bold text-white transition hover:scale-105 hover:bg-purple-800"
+    >
+      💡 Struggle: Inference
+    </button>
+
+    <button
+      type="button"
+      onClick={() =>
+        simulateSkillStruggle(
+          'sentence-building',
+        )
+      }
+      className="rounded-2xl bg-purple-700 px-5 py-3 font-bold text-white transition hover:scale-105 hover:bg-purple-800"
+    >
+      ✏️ Struggle: Sentence Building
+    </button>
+  </div>
+</div>
           {/* RESET AREA */}
 
           <div className="mt-8 border-t border-amber-300 pt-6">

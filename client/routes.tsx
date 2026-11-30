@@ -1,3 +1,4 @@
+import GeneratedReadingMission from './pages/GeneratedReadingMission'
 import { createRoutesFromElements, Route } from 'react-router'
 
 import Layout from './components/layout/Layout.tsx'
@@ -25,7 +26,10 @@ export default createRoutesFromElements(
       path="reading/mission/:missionId"
       element={<ReadingMission />}
     />
-
+<Route
+  path="/reading/generated"
+  element={<GeneratedReadingMission />}
+/>
     <Route path="writing" element={<Writing />} />
 
     <Route

@@ -19,7 +19,7 @@ import {
 
 import { getReadingDifficulty } from '../utils/getReadingDifficulty'
 import { getReadingLevel } from '../utils/getReadingLevel'
-
+import type { GeneratedReadingMission } from '../utils/validateReadingMission'
 /*
   --------------------------------
   READING QUESTION RESULT
@@ -37,7 +37,15 @@ export type ReadingQuestionResult = {
 type PlayerContextType = {
   player: Player
 
-  learningProfile: LearningProfile
+    learningProfile: LearningProfile
+
+  generatedReadingMission:
+    | GeneratedReadingMission
+    | null
+
+  setGeneratedReadingMission: (
+    mission: GeneratedReadingMission | null,
+  ) => void
 
   addStars: (
     amount: number,
@@ -155,7 +163,25 @@ export function PlayerProvider({
 
     return initialLearningProfile
   })
+  /*
+    --------------------------------
+    GENERATED READING MISSION
+    --------------------------------
 
+    Holds the currently approved
+    adaptive reading mission.
+
+    Dad Dashboard can generate and
+    validate a mission, then place it
+    here for the mission player.
+  */
+
+  const [
+    generatedReadingMission,
+    setGeneratedReadingMission,
+  ] = useState<GeneratedReadingMission | null>(
+    null,
+  )
   /*
     Temporary session state.
 
@@ -567,11 +593,15 @@ export function PlayerProvider({
   return (
     <PlayerContext.Provider
       value={{
-        player,
+  player,
 
-        learningProfile,
+  learningProfile,
 
-        addStars,
+  generatedReadingMission,
+
+  setGeneratedReadingMission,
+
+  addStars,
 
         completeMission,
 
