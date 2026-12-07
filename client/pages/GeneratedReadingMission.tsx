@@ -8,9 +8,9 @@ import {
 
 export default function GeneratedReadingMission() {
  
-  const {
+const {
   generatedReadingMission,
-  recordReadingResult,
+  completeGeneratedReadingMission,
 } = usePlayer()
 
   const [currentPageIndex, setCurrentPageIndex] =
@@ -29,7 +29,9 @@ const [selectedAnswerIndex, setSelectedAnswerIndex] =
 const [firstAttemptResults, setFirstAttemptResults] =
   useState<Record<string, boolean>>({})
 
-  const hasRecordedResults = useRef(false)
+const [starsEarned, setStarsEarned] = useState(0)
+
+const hasRecordedResults = useRef(false)
   
 const shuffledQuestions = useMemo(() => {
   if (!generatedReadingMission) {
@@ -212,13 +214,16 @@ function handleNextQuestion() {
           firstAttemptResults[question.id] === true,
       }))
 
-    hasRecordedResults.current = true
+ hasRecordedResults.current = true
 
-    recordReadingResult(results)
+const earnedStars =
+  completeGeneratedReadingMission(results)
 
-    setStage('complete')
+setStarsEarned(earnedStars)
 
-    return
+setStage('complete')
+
+return
   }
 
   setCurrentQuestionIndex(
@@ -468,7 +473,7 @@ if (stage === 'complete') {
 
         {/* MISSION RESULTS */}
 
-        <div className="mt-10 grid gap-5 sm:grid-cols-2">
+          <div className="mt-10 grid gap-5 sm:grid-cols-3">
 
           <div className="rounded-3xl bg-green-100 p-6">
 
@@ -489,12 +494,26 @@ if (stage === 'complete') {
             </p>
 
             <p className="mt-3 text-5xl font-black text-purple-950">
-              {accuracy}%
-            </p>
+  {accuracy}%
+</p>
 
-          </div>
+</div>
 
-        </div>
+{/* STARS EARNED */}
+
+<div className="rounded-3xl bg-yellow-100 p-6">
+
+  <p className="text-lg font-black text-yellow-800">
+    ⭐ Stars Earned
+  </p>
+
+  <p className="mt-3 text-5xl font-black text-yellow-900">
+    +{starsEarned}
+  </p>
+
+</div>
+
+</div>
 
         <div className="mt-8 rounded-3xl bg-yellow-100 p-6">
 

@@ -59,6 +59,10 @@ type PlayerContextType = {
     results: ReadingQuestionResult[],
   ) => void
 
+  completeGeneratedReadingMission: (
+  results: ReadingQuestionResult[],
+) => number
+
   /*
     Used by the Dad Dashboard
     developer testing buttons.
@@ -102,6 +106,9 @@ const PLAYER_STORAGE_KEY =
 
 const LEARNING_PROFILE_STORAGE_KEY =
   'dad-and-zeke-learning-profile'
+
+  const GENERATED_MISSION_REWARDS_STORAGE_KEY =
+  'dad-and-zeke-generated-mission-rewards'
 
 export function PlayerProvider({
   children,
@@ -176,12 +183,27 @@ export function PlayerProvider({
     here for the mission player.
   */
 
-  const [
-    generatedReadingMission,
-    setGeneratedReadingMission,
-  ] = useState<GeneratedReadingMission | null>(
-    null,
+ const [
+  generatedReadingMission,
+  setCurrentGeneratedReadingMission,
+] = useState<GeneratedReadingMission | null>(
+  null,
+)
+
+const [
+  generatedMissionSessionId,
+  setGeneratedMissionSessionId,
+] = useState<string | null>(null)
+
+function setGeneratedReadingMission(
+  mission: GeneratedReadingMission | null,
+) {
+  setCurrentGeneratedReadingMission(mission)
+
+  setGeneratedMissionSessionId(
+    mission ? crypto.randomUUID() : null,
   )
+}
   /*
     Temporary session state.
 
@@ -483,6 +505,89 @@ export function PlayerProvider({
       results,
     )
   }
+/*
+  --------------------------------
+  COMPLETE GENERATED READING MISSION
+  --------------------------------
+*/
+
+function completeGeneratedReadingMission(
+  results: ReadingQuestionResult[],
+): number {
+  if (
+    !generatedMissionSessionId ||
+    !generatedReadingMission ||
+    results.length === 0 ||
+    results.length !== generatedReadingMission.questions.length
+  ) {
+    return 0
+  }
+
+  const savedRewards = localStorage.getItem(
+    GENERATED_MISSION_REWARDS_STORAGE_KEY,
+  )
+
+  let completedSessions: string[] = []
+
+  if (savedRewards) {
+    try {
+      const parsed = JSON.parse(savedRewards)
+
+      if (
+        !Array.isArray(parsed) ||
+        !parsed.every(
+          (id) => typeof id === 'string',
+        )
+      ) {
+        return 0
+      }
+
+      completedSessions = parsed
+    } catch {
+      console.error(
+        'Could not load generated mission rewards',
+      )
+
+      return 0
+    }
+  }
+
+  // Prevent duplicate rewards and results.
+  if (
+    completedSessions.includes(
+      generatedMissionSessionId,
+    )
+  ) {
+    return 0
+  }
+
+  // Calculate first-attempt correct answers.
+  const correctAnswers = results.filter(
+    (result) => result.correct,
+  ).length
+
+  // One star per correct answer,
+  // plus one adventure completion bonus.
+  const starsEarned = correctAnswers + 1
+
+  // Remember this completed session.
+  localStorage.setItem(
+    GENERATED_MISSION_REWARDS_STORAGE_KEY,
+    JSON.stringify([
+      ...completedSessions,
+      generatedMissionSessionId,
+    ]),
+  )
+
+  // Update learning progress.
+  updateLearningProfile(results)
+
+  // Award stars.
+  addStars(starsEarned)
+
+  return starsEarned
+}
+ 
 
   /*
     --------------------------------
@@ -603,9 +708,11 @@ export function PlayerProvider({
 
   addStars,
 
-        completeMission,
+       completeMission,
 
         recordReadingResult,
+
+        completeGeneratedReadingMission,
 
         simulateReadingResult,
 
