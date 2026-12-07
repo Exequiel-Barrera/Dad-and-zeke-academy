@@ -2,11 +2,14 @@ import { Link } from 'react-router'
 import TrailGuide from '../components/world/TrailGuide'
 import Rex from '../components/characters/Rex'
 import WorldAdventureMap from '../components/world/WorldAdventureMap'
+import AdaptiveAdventurePortal from '../components/world/AdaptiveAdventurePortal'
 import { usePlayer } from '../context/PlayerContext'
 import { readingMissions } from '../data/missions'
 import dadImage from '../assets/images/dad.png'
 import zekeImage from '../assets/images/zeke.png'
 import rexImage from '../assets/images/rex.png'
+
+
 function Reading() {
   const { player } = usePlayer()
   
@@ -65,6 +68,7 @@ const currentMission = Math.min(
   zekeImage={zekeImage}
   rexImage={rexImage}
 />
+<AdaptiveAdventurePortal />
 
       <div className="mt-12 text-center">
         <Link
