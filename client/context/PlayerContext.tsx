@@ -20,6 +20,7 @@ import {
 import { getReadingDifficulty } from '../utils/getReadingDifficulty'
 import { getReadingLevel } from '../utils/getReadingLevel'
 import type { GeneratedReadingMission } from '../utils/validateReadingMission'
+import type { MissionHistoryEntry } from '../data/missionHistory'
 /*
   --------------------------------
   READING QUESTION RESULT
@@ -37,9 +38,11 @@ export type ReadingQuestionResult = {
 type PlayerContextType = {
   player: Player
 
-    learningProfile: LearningProfile
+  learningProfile: LearningProfile
 
-  generatedReadingMission:
+  missionHistory: MissionHistoryEntry[]
+
+    generatedReadingMission:
     | GeneratedReadingMission
     | null
 
@@ -110,6 +113,9 @@ const LEARNING_PROFILE_STORAGE_KEY =
   const GENERATED_MISSION_REWARDS_STORAGE_KEY =
   'dad-and-zeke-generated-mission-rewards'
 
+  const MISSION_HISTORY_STORAGE_KEY =
+  'dad-and-zeke-mission-history'
+
 export function PlayerProvider({
   children,
 }: ProviderProps) {
@@ -170,6 +176,51 @@ export function PlayerProvider({
 
     return initialLearningProfile
   })
+    /*
+    --------------------------------
+    MISSION HISTORY
+    --------------------------------
+
+    Stores completed adaptive reading
+    adventures and their learning results.
+  */
+
+const [missionHistory, setMissionHistory] =
+  useState<MissionHistoryEntry[]>(() => {
+    try {
+      const savedHistory = localStorage.getItem(
+        MISSION_HISTORY_STORAGE_KEY,
+      )
+
+      if (!savedHistory) {
+        return []
+      }
+
+      const parsed = JSON.parse(savedHistory)
+
+      return Array.isArray(parsed) ? parsed : []
+    } catch (error) {
+      console.error(
+        'Could not load mission history',
+        error,
+      )
+
+      return []
+    }
+  })
+
+  /*
+  --------------------------------
+  SAVE MISSION HISTORY
+  --------------------------------
+*/
+
+useEffect(() => {
+  localStorage.setItem(
+    MISSION_HISTORY_STORAGE_KEY,
+    JSON.stringify(missionHistory),
+  )
+}, [missionHistory])
   /*
     --------------------------------
     GENERATED READING MISSION
@@ -578,7 +629,33 @@ function completeGeneratedReadingMission(
       generatedMissionSessionId,
     ]),
   )
+// Create a mission history entry.
+const historyEntry: MissionHistoryEntry = {
+  sessionId: generatedMissionSessionId,
+  missionTitle: generatedReadingMission.title,
+  completedAt: new Date().toISOString(),
 
+  readingLevel: learningProfile.readingLevel,
+  difficulty: learningProfile.currentDifficulty,
+
+  totalQuestions: results.length,
+  correctAnswers: correctAnswers,
+  accuracy: correctAnswers / results.length,
+
+  starsEarned: starsEarned,
+
+  questionResults: results.map((result, index) => ({
+    questionId: generatedReadingMission.questions[index].id,
+    skill: result.skill,
+    correct: result.correct,
+  })),
+}
+
+// Save the mission to history.
+setMissionHistory((previousHistory) => [
+  historyEntry,
+  ...previousHistory,
+])
   // Update learning progress.
   updateLearningProfile(results)
 
@@ -698,9 +775,12 @@ function completeGeneratedReadingMission(
   return (
     <PlayerContext.Provider
       value={{
+
   player,
 
   learningProfile,
+
+  missionHistory,
 
   generatedReadingMission,
 
