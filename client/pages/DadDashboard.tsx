@@ -15,6 +15,9 @@ import {
   type GeneratedReadingMission,
 } from '../utils/validateReadingMission'
 import { generateReadingMission } from '../utils/generateReadingMission'
+import MissionHistory from '../components/dashboard/MissionHistory'
+
+
 /*
   --------------------------------
   FORMAT DIFFICULTY
@@ -74,15 +77,16 @@ const skillDisplay = {
 */
 
 function DadDashboard() {
-const {
-  player,
-  learningProfile,
-  simulateReadingResult,
-  resetLearningTestData,
-  setGeneratedReadingMission,
-} = usePlayer()
+  const {
+    player,
+    learningProfile,
+    missionHistory,
+    simulateReadingResult,
+    resetLearningTestData,
+    setGeneratedReadingMission,
+  } = usePlayer()
 
-    const [missionSeed, setMissionSeed] =
+  const [missionSeed, setMissionSeed] =
     useState(0)
 
   /*
@@ -1471,6 +1475,14 @@ function simulateSkillStruggle(
     </div>
   </div>
 </section>
+
+
+{/* ADVENTURE HISTORY */}
+
+<div className="mt-8">
+  <MissionHistory history={missionHistory} />
+</div>
+
 
         {/* -------------------------
             DEVELOPER TESTING
