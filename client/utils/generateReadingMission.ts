@@ -12,6 +12,13 @@ import type {
   GeneratedStoryPage,
 } from './validateReadingMission'
 
+import type { MissionHistoryEntry } from '../data/missionHistory'
+
+import {
+  rankAdventures,
+  rankQuestions,
+} from './missionRepetition'
+
 /*
   --------------------------------
   LOCAL READING MISSION GENERATOR V2
@@ -1033,26 +1040,55 @@ const adventurePacks: AdventurePack[] = [
 
 function selectAdventure(
   seed: number,
+  specification: ReadingMissionSpecification,
+  history: MissionHistoryEntry[],
 ): AdventurePack {
-  /*
-    Convert the seed into a safe
-    adventure-pack index.
+  const eligibleAdventures = adventurePacks.filter(
+    (adventure) => {
+      if (
+        adventure.storyPages.length <
+        specification.storyPages
+      ) {
+        return false
+      }
 
-    Examples with 3 adventures:
+      return specification.questionRules.every((rule) => {
+        const eligibleQuestions = adventure.questionBank[
+          rule.skill
+        ].filter(
+          (question) =>
+            question.evidence.storyPage <=
+            specification.storyPages,
+        )
 
-    seed 0 → adventure 0
-    seed 1 → adventure 1
-    seed 2 → adventure 2
-    seed 3 → adventure 0
-  */
+        return eligibleQuestions.length >= rule.count
+      })
+    },
+  )
 
-  const safeSeed =
-    Math.abs(Math.floor(seed))
+  if (eligibleAdventures.length === 0) {
+    throw new Error(
+      'No adventure can satisfy the mission specification.',
+    )
+  }
 
-  const index =
-    safeSeed % adventurePacks.length
+  const safeSeed = Number.isFinite(seed)
+    ? Math.abs(Math.floor(seed))
+    : 0
 
-  return adventurePacks[index]
+  const index = safeSeed % eligibleAdventures.length
+
+  const rotatedAdventures = [
+    ...eligibleAdventures.slice(index),
+    ...eligibleAdventures.slice(0, index),
+  ]
+
+  const rankedAdventures = rankAdventures(
+    rotatedAdventures,
+    history,
+  )
+
+  return rankedAdventures[0]
 }
 /*
   --------------------------------
@@ -1086,73 +1122,41 @@ function createStoryPages(
 function createQuestions(
   adventure: AdventurePack,
   specification: ReadingMissionSpecification,
+  history: MissionHistoryEntry[],
 ): GeneratedReadingQuestion[] {
-  const questions: GeneratedReadingQuestion[] =
-    []
+  const questions: GeneratedReadingQuestion[] = []
 
-  /*
-    Only questions whose evidence comes
-    from a story page that actually exists
-    in this mission are allowed.
+  const selectedQuestionIds = new Set<string>()
 
-    Example:
+  const availableStoryPages = specification.storyPages
 
-    3-page mission
-    → evidence pages 1, 2, 3 allowed
-    → evidence page 4 not allowed
-  */
-
-  const availableStoryPages =
-    specification.storyPages
-
-  for (
-    const rule of
-    specification.questionRules
-  ) {
+  for (const rule of specification.questionRules) {
     const skillQuestions =
       adventure.questionBank[rule.skill]
 
-    /*
-      Remove questions that depend on
-      story pages outside the current
-      mission specification.
-    */
+    const eligibleQuestions = skillQuestions.filter(
+      (question) =>
+        question.evidence.storyPage <= availableStoryPages &&
+        !selectedQuestionIds.has(question.id),
+    )
 
-    const eligibleQuestions =
-      skillQuestions.filter(
-        (question) =>
-          question.evidence.storyPage <=
-          availableStoryPages,
-      )
+    const rankedQuestions = rankQuestions(
+      eligibleQuestions,
+      history,
+    )
 
-    /*
-      Select only as many unique questions
-      as the adaptive planner requested.
+    const selectedQuestions = rankedQuestions.slice(
+      0,
+      rule.count,
+    )
 
-      We deliberately DO NOT repeat
-      questions if there are not enough.
+    for (const question of selectedQuestions) {
+      selectedQuestionIds.add(question.id)
 
-      If the question bank cannot satisfy
-      the specification, the validator
-      should reject the mission.
-    */
-
-    const selectedQuestions =
-      eligibleQuestions.slice(
-        0,
-        rule.count,
-      )
-
-    for (
-      const question of
-      selectedQuestions
-    ) {
       questions.push({
         ...question,
 
-        choices: [
-          ...question.choices,
-        ],
+        choices: [...question.choices],
 
         evidence: {
           ...question.evidence,
@@ -1163,7 +1167,6 @@ function createQuestions(
 
   return questions
 }
-
 /*
   --------------------------------
   GENERATE READING MISSION
@@ -1173,21 +1176,24 @@ function createQuestions(
 export function generateReadingMission(
   specification: ReadingMissionSpecification,
   seed = 0,
+  history: MissionHistoryEntry[] = [],
 ): GeneratedReadingMission {
-  const adventure =
-    selectAdventure(seed)
+  const adventure = selectAdventure(
+    seed,
+    specification,
+    history,
+  )
 
-  const storyPages =
-    createStoryPages(
-      adventure,
-      specification,
-    )
+  const storyPages = createStoryPages(
+    adventure,
+    specification,
+  )
 
-  const questions =
-    createQuestions(
-      adventure,
-      specification,
-    )
+  const questions = createQuestions(
+    adventure,
+    specification,
+    history,
+  )
 
   return {
     title: adventure.title,
