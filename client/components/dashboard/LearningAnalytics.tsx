@@ -1,7 +1,7 @@
 import type { MissionHistoryEntry } from '../../data/missionHistory'
 import AccuracyChart from './charts/AccuracyChart'
 import ReadingLevelChart from './charts/ReadingLevelChart'
-
+import SkillPerformanceChart from './charts/SkillPerformanceChart'
 
 
 type LearningAnalyticsProps = {
@@ -23,9 +23,9 @@ function LearningAnalytics({ history }: LearningAnalyticsProps) {
       <div className="mt-6 grid grid-cols-1 gap-6">
   <AccuracyChart history={history} />
 
+ <ReadingLevelChart history={history} />
 
-
-  <ReadingLevelChart history={history} />
+  <SkillPerformanceChart history={history} />
 </div>
     </section>
   )
