@@ -16,7 +16,7 @@ import {
 } from '../utils/validateReadingMission'
 import { generateReadingMission } from '../utils/generateReadingMission'
 import MissionHistory from '../components/dashboard/MissionHistory'
-
+import LearningAnalytics from '../components/dashboard/LearningAnalytics'
 
 /*
   --------------------------------
@@ -1476,6 +1476,11 @@ function simulateSkillStruggle(
   </div>
 </section>
 
+{/* LEARNING ANALYTICS */}
+
+<div className="mt-8">
+  <LearningAnalytics history={missionHistory} />
+</div>
 
 {/* ADVENTURE HISTORY */}
 
