@@ -3,6 +3,7 @@ import AccuracyChart from './charts/AccuracyChart'
 import ReadingLevelChart from './charts/ReadingLevelChart'
 import SkillPerformanceChart from './charts/SkillPerformanceChart'
 import LearningActivityChart from './charts/LearningActivityChart'
+import DifficultyProgressionChart from './charts/DifficultyProgressionChart'
 
 type LearningAnalyticsProps = {
   history: MissionHistoryEntry[]
@@ -21,13 +22,15 @@ function LearningAnalytics({ history }: LearningAnalyticsProps) {
       </p>
 
       <div className="mt-6 grid grid-cols-1 gap-6">
-  <AccuracyChart history={history} />
+    <AccuracyChart history={history} />
 
- <ReadingLevelChart history={history} />
+    <ReadingLevelChart history={history} />
 
-  <SkillPerformanceChart history={history} />
+    <SkillPerformanceChart history={history} />
 
     <LearningActivityChart history={history} />
+
+    <DifficultyProgressionChart history={history} />
 </div>
     </section>
   )
